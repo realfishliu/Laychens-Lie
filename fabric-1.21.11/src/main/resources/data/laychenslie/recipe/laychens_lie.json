@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aba",
+    " c ",
+    "a a"
+  ],
+  "key": {
+    "a": "minecraft:glass",
+    "b": "#minecraft:buttons",
+    "c": "minecraft:diamond"
+  },
+  "result": {
+    "count": 1,
+    "id": "laychenslie:empty_laychens_lie"
+  }
+}

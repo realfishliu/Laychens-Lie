@@ -1,0 +1,44 @@
+# Gradle & Build caches
+.gradle/
+build/
+bin/
+out/
+run/
+
+# Submodule Gradle & Build folders
+*/.gradle/
+*/build/
+*/run/
+*/bin/
+*/out/
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.metadata/
+
+# Logs & temporary files
+*.log
+*.tmp
+crash-reports/
+*/crash-reports/
+
+# Compiled mod JARs (Source code only)
+jars/
+*.jar
+!**/gradle-wrapper.jar
+
+# Local testing and test instances
+modtest/
+test_instances/
+test_mod.bat
+test_mod.ps1
+
+# Old legacy / unused MDKs
+old-forge-1.8.9-mdk/
