@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 
-version = '2.0.0'
+version = '2.0.2'
 group = 'com.example.laychenslie'
 base {
     archivesName = 'laychenslie-neoforge-1.21.1'
@@ -15,6 +15,13 @@ java {
     }
 }
 
+sourceSets {
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
 neoForge {
     version = '21.1.72'
 
@@ -22,14 +29,28 @@ neoForge {
         client {
             client()
         }
+        clientAutoShot {
+            client()
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('run')
+        }
         server {
             server()
+        }
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'laychenslie_gametest'
+            gameDirectory = file('build/gametest')
         }
     }
 
     mods {
         laychenslie {
             sourceSet sourceSets.main
+        }
+        laychenslie_gametest {
+            sourceSet sourceSets.gametest
         }
     }
 }

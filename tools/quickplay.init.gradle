@@ -1,0 +1,93 @@
+// Injects --quickPlaySingleplayer <worldName> into runClient across Fabric Loom,
+// NeoForge ModDevGradle, ForgeGradle 6, and ForgeGradle 7 without editing build.gradle files.
+
+gradle.projectsEvaluated {
+    def worldName = System.getProperty("laychen.quickPlay", "LaychenTest")
+    def autoShot = System.getProperty("laychen.autoShot")
+    def shotDir = System.getProperty("laychen.shotDir")
+    rootProject.allprojects { proj ->
+        // NeoForge ModDevGradle 2.x configures program arguments on neoForge.runs
+        if (proj.extensions.findByName("neoForge") != null) {
+            try {
+                ["client", "clientAutoShot"].each { runName ->
+                    def r = proj.extensions.getByName("neoForge").runs.findByName(runName)
+                    if (r != null) {
+                        r.programArguments.addAll("--quickPlaySingleplayer", worldName)
+                        if (autoShot != null) r.systemProperty("laychen.autoShot", autoShot)
+                        if (shotDir != null) r.systemProperty("laychen.shotDir", shotDir)
+                    }
+                }
+            } catch (Exception e) {
+                proj.logger.lifecycle("[quickplay.init] NeoForge hook skipped: ${e.message}")
+            }
+        } else if (proj.extensions.findByName("loom") != null) {
+            // Fabric Loom configures args on loom.runs
+            try {
+                ["client", "clientAutoShot"].each { runName ->
+                    def r = proj.extensions.getByName("loom").runs.findByName(runName)
+                    if (r != null) {
+                        r.programArgs("--quickPlaySingleplayer", worldName)
+                        if (autoShot != null) r.vmArg("-Dlaychen.autoShot=${autoShot}")
+                        if (shotDir != null) r.vmArg("-Dlaychen.shotDir=${shotDir}")
+                    }
+                }
+            } catch (Exception e) {
+                proj.logger.lifecycle("[quickplay.init] Fabric Loom hook skipped: ${e.message}")
+            }
+        } else if (proj.extensions.findByName("minecraft") != null && proj.extensions.getByName("minecraft").hasProperty("runs")) {
+            // ForgeGradle 6/7 (FG7 Slime Launcher reads systemProperty from minecraft.runs, not JavaExec!)
+            try {
+                ["client", "clientAutoShot"].each { runName ->
+                    def r = proj.extensions.getByName("minecraft").runs.findByName(runName)
+                    if (r != null) {
+                        if (r.hasProperty("systemProperties")) {
+                            if (autoShot != null) r.systemProperty("laychen.autoShot", autoShot)
+                            if (shotDir != null) r.systemProperty("laychen.shotDir", shotDir)
+                        } else if (r.metaClass.respondsTo(r, "property", String, String)) {
+                            if (autoShot != null) r.property("laychen.autoShot", autoShot)
+                            if (shotDir != null) r.property("laychen.shotDir", shotDir)
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                proj.logger.lifecycle("[quickplay.init] FG run hook skipped: ${e.message}")
+            }
+            proj.tasks.configureEach { t ->
+                if (t.name == "runClient" || t.name == "runClientAutoShot") {
+                    try {
+                        if (t instanceof org.gradle.api.tasks.JavaExec) {
+                            t.args("--quickPlaySingleplayer", worldName)
+                            if (autoShot != null) t.systemProperty("laychen.autoShot", autoShot)
+                            if (shotDir != null) t.systemProperty("laychen.shotDir", shotDir)
+                        } else if (t.hasProperty("args")) {
+                            t.args("--quickPlaySingleplayer", worldName)
+                            if (autoShot != null && t.hasProperty("systemProperties")) t.systemProperty("laychen.autoShot", autoShot)
+                            if (shotDir != null && t.hasProperty("systemProperties")) t.systemProperty("laychen.shotDir", shotDir)
+                        }
+                    } catch (Exception e) {
+                        logger.lifecycle("[quickplay.init] Could not append args directly to ${t.name}: ${e.message}")
+                    }
+                }
+            }
+        } else {
+            // ForgeGradle 6/7
+            proj.tasks.configureEach { t ->
+                if (t.name == "runClient" || t.name == "runClientAutoShot") {
+                    try {
+                        if (t instanceof org.gradle.api.tasks.JavaExec) {
+                            t.args("--quickPlaySingleplayer", worldName)
+                            if (autoShot != null) t.systemProperty("laychen.autoShot", autoShot)
+                            if (shotDir != null) t.systemProperty("laychen.shotDir", shotDir)
+                        } else if (t.hasProperty("args")) {
+                            t.args("--quickPlaySingleplayer", worldName)
+                            if (autoShot != null && t.hasProperty("systemProperties")) t.systemProperty("laychen.autoShot", autoShot)
+                            if (shotDir != null && t.hasProperty("systemProperties")) t.systemProperty("laychen.shotDir", shotDir)
+                        }
+                    } catch (Exception e) {
+                        logger.lifecycle("[quickplay.init] Could not append args directly to ${t.name}: ${e.message}")
+                    }
+                }
+            }
+        }
+    }
+}

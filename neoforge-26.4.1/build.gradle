@@ -1,0 +1,60 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.151'
+    id 'maven-publish'
+}
+
+version = '2.0.2'
+group = 'com.example.laychenslie'
+base {
+    archivesName = 'laychenslie-neoforge-26.4.1'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+sourceSets {
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+neoForge {
+    version = '26.4.1.5-beta'
+
+    runs {
+        client {
+            client()
+        }
+        clientAutoShot {
+            client()
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('run')
+        }
+        server {
+            server()
+        }
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'laychenslie_gametest'
+            gameDirectory = file('build/gametest')
+        }
+    }
+
+    mods {
+        laychenslie {
+            sourceSet sourceSets.main
+        }
+        laychenslie_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+}

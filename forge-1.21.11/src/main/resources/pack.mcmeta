@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "Laychen's Lie resources",
+    "max_format": 94,
+    "min_format": [
+      94,
+      1
+    ]
+  }
+}

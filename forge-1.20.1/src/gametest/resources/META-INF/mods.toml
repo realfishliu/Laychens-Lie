@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="laychenslie_gametest"
+version="2.0.2"
+displayName="Laychen's Lie GameTest"
+description='''Automated GameTests for Laychen's Lie.'''
+
+[[dependencies.laychenslie_gametest]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.laychenslie_gametest]]
+    modId="laychenslie"
+    mandatory=true
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"

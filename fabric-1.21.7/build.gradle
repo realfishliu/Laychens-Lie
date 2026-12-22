@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 
-version = '2.0.0'
+version = '2.0.2'
 group = 'com.example.laychenslie'
 base {
     archivesName = 'laychenslie-fabric-1.21.7'
@@ -23,7 +23,7 @@ repositories {
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.7'
     mappings loom.officialMojangMappings()
-    modImplementation 'net.fabricmc:fabric-loader:0.16.10'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.13'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.129.0+1.21.7'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
 }
@@ -31,6 +31,25 @@ dependencies {
 test {
     useJUnitPlatform()
     testLogging.showStandardStreams = true
+}
+
+
+sourceSets {
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    runs {
+        clientAutoShot {
+            inherit client
+            name = "Client AutoShot"
+            source sourceSets.gametest
+            runDir "run"
+        }
+    }
 }
 
 processResources {

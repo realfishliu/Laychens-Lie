@@ -1,0 +1,67 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '[7.0.3,8)'
+}
+
+version = '2.0.2'
+group = 'com.example.laychenslie'
+base {
+    archivesName = 'laychenslie-forge-1.21.4'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+
+sourceSets {
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory
+sourceSets.gametest.output.resourcesDir = sourceSets.gametest.java.destinationDirectory
+
+minecraft {
+    mappings channel: 'official', version: '1.21.4'
+
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            systemProperty 'forge.enabledGameTestNamespaces', 'laychenslie'
+        }
+
+        register('client')
+
+        register('clientAutoShot') {
+            mods {
+                laychenslie {
+                    sources(sourceSets.main, sourceSets.gametest)
+                }
+            }
+        }
+
+        register('server') {
+            args '--nogui'
+        }
+
+        register('gameTestServer')
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:1.21.4-54.1.22')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

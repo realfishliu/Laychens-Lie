@@ -15,9 +15,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 
 public class EmptyLaychensLieItem extends Item {
     public EmptyLaychensLieItem(Properties properties) {
@@ -35,7 +35,11 @@ public class EmptyLaychensLieItem extends Item {
     }
 
     public InteractionResult captureEntity(ItemStack stack, Player player, LivingEntity interactionTarget, InteractionHand usedHand) {
-        if (interactionTarget instanceof Player || !interactionTarget.isAlive()) {
+        if (player.isSpectator() || interactionTarget instanceof Player || interactionTarget instanceof EnderDragon || !interactionTarget.isAlive() || interactionTarget.isRemoved() || interactionTarget.isDeadOrDying()) {
+            return InteractionResult.PASS;
+        }
+
+        if (!player.level().mayInteract(player, interactionTarget.blockPosition())) {
             return InteractionResult.PASS;
         }
 
@@ -46,33 +50,40 @@ public class EmptyLaychensLieItem extends Item {
         Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(interactionTarget.getType());
 
         if (entityId != null) {
+            interactionTarget.ejectPassengers();
+            interactionTarget.stopRiding();
+
             TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, interactionTarget.level().registryAccess());
             output.putString("id", entityId.toString());
             interactionTarget.saveWithoutId(output);
 
             CompoundTag entityData = output.buildResult();
 
-            // Remove UUID so it can be spawned as a fresh entity later without conflicts
+            // Strip identity/position tags to avoid UUID collisions on respawn
             entityData.remove("UUID");
+            entityData.remove("Pos");
+            entityData.remove("Motion");
+            entityData.remove("FallDistance");
+            entityData.remove("Passengers");
+            entityData.remove("Leash");
+            entityData.remove("leash");
 
             ItemStack filledBottle = new ItemStack(ModItems.FILLED_LAYCHENS_LIE);
 
-            // Store CapturedEntity inside CustomData component
             CompoundTag customTag = new CompoundTag();
             customTag.put("CapturedEntity", entityData);
             filledBottle.set(DataComponents.CUSTOM_DATA, CustomData.of(customTag));
 
-            // Set the bottle's name to the entity's exact tagged or default name
             filledBottle.set(DataComponents.CUSTOM_NAME, interactionTarget.getName());
 
-            // Remove the creature from the world
             interactionTarget.discard();
 
-            // Play sound effect for user feedback
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1.0F, 1.0F);
 
             if (player.isCreative()) {
-                player.setItemInHand(usedHand, filledBottle);
+                if (!player.getInventory().add(filledBottle)) {
+                    player.drop(filledBottle, false, Prediction.SERVER_ONLY);
+                }
             } else {
                 stack.shrink(1);
                 if (stack.isEmpty()) {

@@ -39,7 +39,7 @@ public class LaychensLieFabric implements ModInitializer {
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClientSide()) {
-                return InteractionResult.PASS; // Allow client to proceed with vanilla interaction and packet transmission!
+                return InteractionResult.PASS; // Let client send the interact packet to the server
             }
             ItemStack stack = player.getItemInHand(hand);
             if (stack.getItem() instanceof EmptyLaychensLieItem && entity instanceof LivingEntity livingTarget) {

@@ -26,6 +26,6 @@ public class ModItems {
     }
 
     public static void registerModItems() {
-        // Triggers class loading and registration
+        // Trigger static class initialization
     }
 }

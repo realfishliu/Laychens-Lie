@@ -42,3 +42,9 @@ test_mod.ps1
 
 # Old legacy / unused MDKs
 old-forge-1.8.9-mdk/
+
+# Local auto-screenshot outputs & test reports
+screenshots/
+client_test_report.md
+__pycache__/
+*.pyc

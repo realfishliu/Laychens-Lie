@@ -5,6 +5,6 @@ import net.fabricmc.api.ClientModInitializer;
 public class LaychensLieFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        // In 1.21.4+, item tinting is handled via model definition JSON
+        // 1.21.4+ item tint is defined in items/*.json
     }
 }

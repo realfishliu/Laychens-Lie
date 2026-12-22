@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "laychenslie",
+  "version": "${version}",
+  "name": "Laychen's Lie",
+  "description": "Adds Laychen's Lie, a stackable bottle crafted with glass, buttons, and diamonds that can capture creatures and their data.",
+  "authors": [
+    "You"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/laychenslie/textures/item/custom_bottle.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.laychenslie.fabric.LaychensLieFabric"
+    ],
+    "client": [
+      "com.example.laychenslie.fabric.client.LaychensLieFabricClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

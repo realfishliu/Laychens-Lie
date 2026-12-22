@@ -14,7 +14,6 @@ public class LaychensLieMod {
     public LaychensLieMod() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
-        // Register items and creative tabs
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
 

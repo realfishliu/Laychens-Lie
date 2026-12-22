@@ -12,8 +12,7 @@ public class ClientModEvents {
     
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
-        // tintIndex 0 is the 'layer0' liquid overlay we just added to the JSON.
-        // We return 0x385DC6 to perfectly match Vanilla Minecraft's water color.
+        // Vanilla water color tint for layer0
         event.register((stack, tintIndex) -> {
             return tintIndex == 0 ? 0xFF385DC6 : -1; 
         }, ModItems.FILLED_LAYCHENS_LIE.get());

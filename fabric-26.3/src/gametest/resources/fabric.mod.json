@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "laychenslie_gametest",
+  "version": "2.0.2",
+  "name": "Laychen's Lie GameTest",
+  "environment": "*",
+  "entrypoints": {
+    "client": [
+      "com.example.laychenslie.gametest.AutoScreenshotClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "26.3",
+    "laychenslie": "*",
+    "fabric-api": "*"
+  }
+}

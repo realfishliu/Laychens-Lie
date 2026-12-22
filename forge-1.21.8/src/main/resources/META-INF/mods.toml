@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[58,)"
+license="MIT"
+
+[[mods]]
+modId="laychenslie"
+version="2.0.2"
+displayName="Laychen's Lie"
+authors="You"
+description='''
+Adds Laychen's Lie, a stackable bottle crafted with glass, buttons, and diamonds that can capture creatures and their data.
+'''
+
+[[dependencies.laychenslie]]
+    modId="forge"
+    mandatory=true
+    versionRange="[58,)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.laychenslie]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.8,1.21.9)"
+    ordering="NONE"
+    side="BOTH"
