@@ -129,15 +129,16 @@ jobs:
               if batch == "other_15" and suffix in core_set:
                   continue
 
-              if only_filters:
-                  hay = f"{vn} {suffix} {mc_ver} {loader}".lower()
-                  if not any(f in hay for f in only_filters):
-                      continue
-
               files = v.get("files", [])
               if not files:
                   continue
               primary = next((f for f in files if f.get("primary")), files[0])
+
+              if only_filters:
+                  hay = f"{vn} {suffix} {loader}-{mc_ver} {mc_ver} {loader} {primary['filename']}".lower()
+                  if not any(f in hay for f in only_filters):
+                      continue
+
               selected.append((suffix, mc_ver, loader, primary["filename"], primary["url"]))
 
           selected.sort(key=lambda x: (x[2], x[1]))
