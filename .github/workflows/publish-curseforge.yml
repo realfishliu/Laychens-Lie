@@ -161,7 +161,7 @@ jobs:
                   metadata = {
                       "changelog": changelog,
                       "changelogType": "markdown",
-                      "displayName": f"Laychen's Lie {mod_version} ({l_label} {mc_ver})",
+                      "displayName": filename,
                       "gameVersionNames": gv_names,
                       "releaseType": "release",
                   }
