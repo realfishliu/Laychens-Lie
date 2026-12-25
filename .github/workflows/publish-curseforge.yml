@@ -170,7 +170,7 @@ jobs:
                           "projects": [
                               {
                                   "slug": "fabric-api",
-                                  "projectID": "306612",
+                                  "projectID": 306612,
                                   "type": "requiredDependency",
                               }
                           ]
