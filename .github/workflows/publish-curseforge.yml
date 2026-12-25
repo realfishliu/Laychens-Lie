@@ -1,0 +1,227 @@
+name: Publish to CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Mod version to mirror from Modrinth"
+        required: true
+        default: "2.0.2"
+        type: string
+      batch:
+        description: "Which target batch to upload"
+        required: true
+        default: "other_15"
+        type: choice
+        options:
+          - other_15
+          - core_8
+          - all_23
+      only:
+        description: "Optional comma-separated filter (e.g. fabric-1.21.7) to test specific targets"
+        required: false
+        default: ""
+        type: string
+      skip_java_tag:
+        description: "Omit Java version tags (e.g. if CurseForge rejects Java 25)"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Preview metadata without uploading to CurseForge"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CF_PROJECT_ID: "1904053"
+      MODRINTH_PROJECT_ID: "WNklj88W"
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MOD_VERSION: ${{ inputs.version }}
+      BATCH: ${{ inputs.batch }}
+      ONLY_FILTER: ${{ inputs.only }}
+      SKIP_JAVA_TAG: ${{ inputs.skip_java_tag }}
+      DRY_RUN: ${{ inputs.dry_run }}
+
+    steps:
+      - name: Mirror verified JARs from Modrinth and upload to CurseForge
+        shell: bash
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import subprocess
+          import sys
+          import tempfile
+          import urllib.request
+
+          cf_project_id = os.environ["CF_PROJECT_ID"]
+          mr_project_id = os.environ["MODRINTH_PROJECT_ID"]
+          cf_token = os.environ.get("CURSEFORGE_TOKEN", "").strip()
+          mod_version = os.environ["MOD_VERSION"].strip()
+          batch = os.environ["BATCH"].strip()
+          only_raw = os.environ.get("ONLY_FILTER", "").strip()
+          skip_java = os.environ.get("SKIP_JAVA_TAG", "false").lower() == "true"
+          dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
+
+          if not dry_run and not cf_token:
+              print("ERROR: Missing repository secret CURSEFORGE_TOKEN.", file=sys.stderr)
+              sys.exit(1)
+
+          core_set = {
+              "1.20.1-forge",
+              "1.20.1-fabric",
+              "1.21.1-neoforge",
+              "1.21.1-fabric",
+              "1.21.11-fabric",
+              "26.2-fabric",
+              "26.3-fabric",
+              "26.3-neoforge",
+          }
+
+          only_filters = [x.strip().lower() for x in only_raw.split(",") if x.strip()]
+
+          changelog = (
+              f"## {mod_version}\n\n"
+              "- Blocked capturing the Ender Dragon.\n"
+              "- Added spectator mode and permission checks (`mayInteract`, `mayUseItemAt`) on capture and release.\n"
+              "- Released mobs now face you, and the bottle tries nudging out or up one block if the spot is tight. If it still collides, nothing is consumed.\n"
+              "- Added the bottle empty sound when releasing a mob.\n"
+              "- Localized tooltip labels (`Health` / `Type`) and entity names for English, Traditional Chinese, and Simplified Chinese. Health formatting now uses `Locale.ROOT` so decimals don't flip to commas on European locales.\n"
+              "- Fixed missing `custom_bottle.png` texture in the Fabric 1.20.1 build.\n"
+              "- Cut down redundant `CustomData.copyTag()` calls on 1.21.1+ (using `getUnsafe()` where still available on 1.21.1–1.21.8).\n"
+              "- Cleaned up unused imports and updated stale Forge 1.20.1 `build.gradle` properties."
+          )
+
+          def java_tag_for(mc_ver: str) -> str:
+              if mc_ver.startswith("1.20"):
+                  return "Java 17"
+              if mc_ver.startswith("1.21"):
+                  return "Java 21"
+              return "Java 25"
+
+          def loader_label(loader: str) -> str:
+              return {"fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge"}.get(loader.lower(), loader)
+
+          req = urllib.request.Request(
+              f"https://api.modrinth.com/v2/project/{mr_project_id}/version",
+              headers={"User-Agent": "realfishliu/Laychens-Lie-CF-Mirror/1.0"},
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              mr_versions = json.loads(resp.read().decode("utf-8"))
+
+          prefix = f"{mod_version}+"
+          selected = []
+          for v in mr_versions:
+              vn = v.get("version_number", "")
+              if not vn.startswith(prefix):
+                  continue
+              suffix = vn[len(prefix):]  # e.g. 1.21.7-fabric
+              if "-" not in suffix:
+                  continue
+              mc_ver, loader = suffix.rsplit("-", 1)
+
+              if batch == "core_8" and suffix not in core_set:
+                  continue
+              if batch == "other_15" and suffix in core_set:
+                  continue
+
+              if only_filters:
+                  hay = f"{vn} {suffix} {mc_ver} {loader}".lower()
+                  if not any(f in hay for f in only_filters):
+                      continue
+
+              files = v.get("files", [])
+              if not files:
+                  continue
+              primary = next((f for f in files if f.get("primary")), files[0])
+              selected.append((suffix, mc_ver, loader, primary["filename"], primary["url"]))
+
+          selected.sort(key=lambda x: (x[2], x[1]))
+          print(f"Selected {len(selected)} targets (version={mod_version}, batch={batch}, only='{only_raw}', dry_run={dry_run})")
+          if not selected:
+              print("ERROR: No matching versions found on Modrinth.", file=sys.stderr)
+              sys.exit(1)
+
+          upload_url = f"https://minecraft.curseforge.com/api/projects/{cf_project_id}/upload-file"
+          succeeded = 0
+          failed = []
+
+          with tempfile.TemporaryDirectory() as tmpdir:
+              for suffix, mc_ver, loader, filename, dl_url in selected:
+                  l_label = loader_label(loader)
+                  gv_names = [mc_ver, l_label, "Client", "Server"]
+                  if not skip_java:
+                      gv_names.append(java_tag_for(mc_ver))
+
+                  metadata = {
+                      "changelog": changelog,
+                      "changelogType": "markdown",
+                      "displayName": f"Laychen's Lie {mod_version} ({l_label} {mc_ver})",
+                      "gameVersionNames": gv_names,
+                      "releaseType": "release",
+                  }
+                  if loader.lower() == "fabric":
+                      metadata["relations"] = {
+                          "projects": [
+                              {
+                                  "slug": "fabric-api",
+                                  "projectID": "306612",
+                                  "type": "requiredDependency",
+                              }
+                          ]
+                      }
+
+                  if dry_run:
+                      print(f"[DRY-RUN] {filename} -> gameVersionNames={gv_names} relations={'fabric-api' if loader.lower() == 'fabric' else 'none'}")
+                      succeeded += 1
+                      continue
+
+                  jar_path = os.path.join(tmpdir, filename)
+                  meta_path = os.path.join(tmpdir, "metadata.json")
+                  print(f"Downloading {filename} from Modrinth...")
+                  dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "realfishliu/Laychens-Lie-CF-Mirror/1.0"})
+                  with urllib.request.urlopen(dl_req, timeout=30) as r, open(jar_path, "wb") as out:
+                      out.write(r.read())
+
+                  with open(meta_path, "w", encoding="utf-8") as mf:
+                      json.dump(metadata, mf)
+
+                  print(f"Uploading {filename} to CurseForge ({l_label} {mc_ver})...")
+                  proc = subprocess.run(
+                      [
+                          "curl", "-sS", "-m", "60",
+                          "-w", "\n%{http_code}",
+                          "-X", "POST", upload_url,
+                          "-H", f"X-Api-Token: {cf_token}",
+                          "-H", "Accept: application/json",
+                          "-F", f"metadata=<{meta_path};type=application/json",
+                          "-F", f"file=@{jar_path};type=application/java-archive",
+                      ],
+                      capture_output=True,
+                      text=True,
+                  )
+                  parts = proc.stdout.rsplit("\n", 1)
+                  body = parts[0] if len(parts) == 2 else proc.stdout
+                  http_code = parts[1].strip() if len(parts) == 2 else "0"
+
+                  if http_code.isdigit() and 200 <= int(http_code) < 300:
+                      resp_obj = json.loads(body)
+                      print(f"  OK ({http_code}) -> file id {resp_obj.get('id')}")
+                      succeeded += 1
+                  elif "Just a moment" in body or "challenge-platform" in body or "Cf-Mitigated" in body:
+                      print(f"  BLOCKED ({http_code}): Cloudflare challenge returned by CurseForge. Stopping batch.", file=sys.stderr)
+                      failed.append(f"{filename} (Cloudflare HTTP {http_code})")
+                      break
+                  else:
+                      print(f"  FAILED ({http_code}): {body[:500]}", file=sys.stderr)
+                      failed.append(f"{filename} (HTTP {http_code})")
+
+          print(f"\nSummary: {succeeded} / {len(selected)} succeeded, {len(failed)} failed.")
+          if failed:
+              print("Failed:", ", ".join(failed), file=sys.stderr)
+              sys.exit(1)
+          PYEOF
